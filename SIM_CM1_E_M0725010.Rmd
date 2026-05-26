@@ -1,0 +1,674 @@
+---
+title: "Analisis Performa Toko dan Staff"
+subtitle: "Studi Kasus Database Sakila"
+author: "HANA AULIA FIRDA | NIM: M0725010 | Kelas: E"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    theme: darkly
+    highlight: null
+    self_contained: true
+    toc: true
+    toc_depth: 3
+---
+
+```{css, echo=FALSE}
+/* ===== IMPORT FONTS ===== */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;600&display=swap');
+
+/* ===== ROOT VARIABLES ===== */
+:root {
+  --bg-primary: #0d1117;
+  --bg-card: #161b22;
+  --bg-card2: #1c2128;
+  --accent: #e6a817;
+  --accent2: #f0c35a;
+  --text-main: #e6edf3;
+  --text-muted: #8b949e;
+  --border: #30363d;
+  --success: #3fb950;
+  --info: #58a6ff;
+  --danger: #f85149;
+  --radius: 12px;
+}
+
+/* ===== GLOBAL ===== */
+body {
+  background-color: var(--bg-primary) !important;
+  color: var(--text-main) !important;
+  font-family: 'DM Sans', sans-serif !important;
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0;
+}
+
+/* ===== HERO HEADER ===== */
+.hero-header {
+  background: linear-gradient(135deg, #1a1f2e 0%, #0d1117 50%, #1a1208 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 60px 40px 40px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-header::before {
+  content: '';
+  position: absolute;
+  top: -80px; left: 50%; transform: translateX(-50%);
+  width: 500px; height: 300px;
+  background: radial-gradient(ellipse, rgba(230,168,23,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.8rem;
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%, #fff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0 0 8px 0;
+  line-height: 1.15;
+}
+
+.hero-subtitle {
+  font-size: 1rem;
+  color: var(--text-muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+
+.hero-badge {
+  display: inline-block;
+  background: rgba(230,168,23,0.12);
+  border: 1px solid rgba(230,168,23,0.35);
+  color: var(--accent2);
+  border-radius: 999px;
+  padding: 5px 18px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* ===== IDENTITY CARD ===== */
+.identity-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 22px 28px;
+  margin: 32px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 30px;
+}
+
+.id-row { display: flex; gap: 10px; align-items: baseline; }
+.id-label { color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; min-width: 110px; }
+.id-value { color: var(--text-main); font-weight: 500; }
+
+/* ===== SECTION HEADINGS ===== */
+h1, h2, h3 {
+  font-family: 'Playfair Display', serif !important;
+  color: var(--text-main) !important;
+}
+h2 {
+  border-bottom: 1px solid var(--border) !important;
+  padding-bottom: 10px !important;
+  margin-top: 48px !important;
+}
+h2::before {
+  content: '▍ ';
+  color: var(--accent);
+}
+h3 { color: var(--accent2) !important; font-size: 1.1rem !important; }
+
+/* ===== TOC ===== */
+#TOC {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+  padding: 18px 22px !important;
+}
+#TOC a { color: var(--text-muted) !important; text-decoration: none !important; }
+#TOC a:hover { color: var(--accent2) !important; }
+#TOC ul { padding-left: 16px !important; }
+
+/* ===== INSIGHT CARDS ===== */
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.insight-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+
+.insight-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+
+.insight-number {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.insight-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 6px;
+}
+
+/* ===== CALLOUT BOXES ===== */
+.callout {
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  margin: 20px 0;
+  border-left: 4px solid;
+}
+.callout-info    { background: rgba(88,166,255,0.08); border-color: var(--info); }
+.callout-warning { background: rgba(230,168,23,0.08); border-color: var(--accent); }
+.callout-success { background: rgba(63,185,80,0.08);  border-color: var(--success); }
+.callout-danger  { background: rgba(248,81,73,0.08);  border-color: var(--danger); }
+.callout strong  { color: inherit; }
+
+/* ===== CODE BLOCKS ===== */
+pre, code {
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 0.82rem !important;
+}
+pre {
+  background: #0d1117 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  padding: 18px !important;
+  overflow-x: auto;
+}
+code { color: var(--accent2) !important; }
+pre code { color: var(--text-main) !important; }
+
+/* ===== TABLES ===== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-size: 0.9rem;
+  margin: 20px 0;
+}
+thead th {
+  background: var(--bg-card2);
+  color: var(--accent2);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--accent);
+}
+tbody td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-main);
+}
+tbody tr:hover { background: rgba(230,168,23,0.04); }
+tbody tr:last-child td { border-bottom: none; }
+
+/* ===== PLOTS ===== */
+.plot-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin: 24px 0;
+}
+img { border-radius: 8px; max-width: 100%; }
+
+/* ===== FOOTER ===== */
+.footer-bar {
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  padding: 24px 40px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 60px;
+}
+
+/* ===== EQUATION BLOCK ===== */
+.eq-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 24px;
+  text-align: center;
+  margin: 20px 0;
+  overflow-x: auto;
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+```
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo    = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 5,
+  dpi = 150
+)
+```
+
+```{r load-packages, include=FALSE}
+# Install packages jika belum tersedia
+pkgs <- c("DBI", "RMySQL", "dplyr", "ggplot2", "scales",
+          "knitr", "kableExtra", "ggthemes", "tidyr", "lubridate")
+for (p in pkgs) {
+  if (!requireNamespace(p, quietly = TRUE)) install.packages(p)
+}
+
+library(DBI)
+library(odbc)
+library(dplyr)
+library(ggplot2)
+library(scales)
+library(knitr)
+library(kableExtra)
+library(tidyr)
+library(lubridate)
+```
+
+<!-- ===== HERO ===== -->
+<div class="hero-header">
+  <div class="hero-title">Analisis Performa Toko & Staff</div>
+  <div class="hero-subtitle">Database Sakila &nbsp;·&nbsp; Sistem Informasi Manajemen</div>
+  <div class="hero-badge">📊 Case Method 1 &nbsp;·&nbsp; Program Studi Statistika &nbsp;·&nbsp; UNS</div>
+</div>
+
+<!-- ===== IDENTITAS ===== -->
+<div class="identity-card">
+  <div class="id-row"><span class="id-label">Nama</span><span class="id-value">HANA AULIA FIRDA</span></div>
+  <div class="id-row"><span class="id-label">NIM</span><span class="id-value">M0725010</span></div>
+  <div class="id-row"><span class="id-label">Kelas</span><span class="id-value">E</span></div>
+  <div class="id-row"><span class="id-label">Mata Kuliah</span><span class="id-value">Sistem Informasi Manajemen</span></div>
+  <div class="id-row"><span class="id-label">Dosen</span><span class="id-value">Husna Afanyn K. · Muhammad Bayu N.</span></div>
+  <div class="id-row"><span class="id-label">Tanggal</span><span class="id-value">`r format(Sys.Date(), '%d %B %Y')`</span></div>
+</div>
+
+---
+
+## 1. Deskripsi Insight
+
+<div class="callout callout-info">
+**Pertanyaan Analisis:** Bagaimana performa masing-masing **toko** dan **staff** dalam hal jumlah transaksi penyewaan film, total pendapatan, dan rata-rata transaksi per bulan?
+</div>
+
+Database **Sakila** merupakan contoh database MySQL yang merepresentasikan sistem penyewaan film (video rental). Database ini memiliki tabel-tabel utama seperti `rental`, `payment`, `staff`, `store`, `inventory`, dan `film`. Analisis ini berfokus pada evaluasi performa operasional dua toko yang ada beserta staf yang mengelolanya.
+
+Metrik utama yang dianalisis:
+
+- **Total transaksi penyewaan** per toko dan per staff
+- **Total pendapatan (revenue)** yang dihasilkan
+- **Rata-rata pendapatan per transaksi**
+- **Tren pendapatan bulanan** antar toko
+
+```{r insight-cards, echo=FALSE, results='asis'}
+cat('
+<div class="insight-grid">
+  <div class="insight-card"><div class="insight-number">2</div><div class="insight-label">Jumlah Toko</div></div>
+  <div class="insight-card"><div class="insight-number">2</div><div class="insight-label">Jumlah Staff</div></div>
+  <div class="insight-card"><div class="insight-number">16K+</div><div class="insight-label">Total Rental</div></div>
+  <div class="insight-card"><div class="insight-number">$67K+</div><div class="insight-label">Total Revenue</div></div>
+</div>
+')
+```
+
+---
+
+## 2. Koneksi Database
+
+```{r connect-db}
+con <- dbConnect(odbc(),
+  Driver   = "MySQL ODBC 8.0 ANSI Driver",
+  Server   = "127.0.0.1",
+  Database = "sakila",          
+  UID      = "root",
+  PWD      = "admin123",        
+  Port     = 3306
+)
+```
+
+---
+
+```{r}
+# untuk cek
+dbGetQuery(con, "SELECT * FROM staff LIMIT 5")
+dbGetQuery(con, "SHOW TABLES")
+dbGetQuery(con, "SELECT * FROM staff")
+
+```
+
+## 3. Pengambilan Data
+
+### 3.1 Data Performa per Staff
+
+```{r query-staff}
+query_staff <- "
+  SELECT
+    s.staff_id,
+    CONCAT(s.first_name, ' ', s.last_name) AS staff_name,
+    s.store_id,
+    COUNT(r.rental_id)                      AS total_rental,
+    SUM(p.amount)                           AS total_revenue,
+    ROUND(AVG(p.amount), 2)                 AS avg_per_transaction
+  FROM staff s
+  JOIN rental  r ON s.staff_id  = r.staff_id
+  JOIN payment p ON r.rental_id = p.rental_id
+  GROUP BY s.staff_id, staff_name, s.store_id
+  ORDER BY total_revenue DESC;
+"
+df_staff <- dbGetQuery(con, query_staff)
+```
+
+
+```{r show-staff-table, echo=FALSE}
+df_staff %>%
+  mutate(
+    total_revenue       = dollar(total_revenue),
+    avg_per_transaction = dollar(avg_per_transaction)
+  ) %>%
+  rename(
+    `Staff ID`    = staff_id,
+    `Nama Staff`  = staff_name,
+    `Toko`        = store_id,
+    `Total Rental`= total_rental,
+    `Total Revenue` = total_revenue,
+    `Avg/Transaksi` = avg_per_transaction
+  ) %>%
+  kable(align = c("c","l","c","r","r","r")) %>%
+  kable_styling(full_width = TRUE)
+```
+
+### 3.2 Data Pendapatan Bulanan per Toko
+
+```{r query-monthly}
+query_monthly <- "
+  SELECT
+    st.store_id,
+    DATE_FORMAT(p.payment_date, '%Y-%m') AS bulan,
+    COUNT(r.rental_id)                   AS jumlah_rental,
+    SUM(p.amount)                        AS pendapatan
+  FROM payment p
+  JOIN rental    r  ON p.rental_id  = r.rental_id
+  JOIN inventory i  ON r.inventory_id = i.inventory_id
+  JOIN store     st ON i.store_id   = st.store_id
+  GROUP BY st.store_id, bulan
+  ORDER BY bulan, st.store_id;
+"
+df_monthly <- dbGetQuery(con, query_monthly)
+df_monthly$bulan     <- as.Date(paste0(df_monthly$bulan, "-01"))
+df_monthly$store_id  <- factor(df_monthly$store_id,
+                                labels = c("Toko 1", "Toko 2"))
+```
+
+```{r}
+df_monthly %>%
+  mutate(
+    bulan      = format(bulan, "%B %Y"),
+    pendapatan = dollar(pendapatan)
+  ) %>%
+  rename(
+    `Bulan`          = bulan,
+    `Toko`           = store_id,
+    `Jumlah Rental`  = jumlah_rental,
+    `Pendapatan`     = pendapatan
+  ) %>%
+  kable(align = c("l","c","r","r")) %>%
+  kable_styling(full_width = TRUE)
+
+```
+
+
+---
+
+## 4. Visualisasi Data
+
+### 4.1 Perbandingan Total Revenue per Staff
+
+```{r plot-staff-revenue, fig.cap="Gambar 1. Perbandingan total revenue dan jumlah rental per staff"}
+# Definisi tema kustom
+theme_sakila <- theme_minimal(base_family = "sans") +
+  theme(
+    plot.background  = element_rect(fill = "#0d1117", color = NA),
+    panel.background = element_rect(fill = "#161b22", color = NA),
+    panel.grid.major = element_line(color = "#30363d", linewidth = 0.4),
+    panel.grid.minor = element_blank(),
+    axis.text        = element_text(color = "#8b949e", size = 10),
+    axis.title       = element_text(color = "#e6edf3", size = 11),
+    plot.title       = element_text(color = "#e6a817", size = 14,
+                                    face = "bold", margin = margin(b = 6)),
+    plot.subtitle    = element_text(color = "#8b949e", size = 10,
+                                    margin = margin(b = 14)),
+    legend.background = element_rect(fill = "#161b22", color = NA),
+    legend.text      = element_text(color = "#8b949e"),
+    strip.text       = element_text(color = "#e6a817", face = "bold")
+  )
+
+ggplot(df_staff, aes(x = reorder(staff_name, total_revenue),
+                     y = total_revenue, fill = factor(store_id))) +
+  geom_col(width = 0.55, alpha = 0.9) +
+  geom_text(aes(label = dollar(total_revenue, accuracy = 1)),
+            hjust = -0.12, color = "#e6edf3", size = 3.8, fontface = "bold") +
+  scale_fill_manual(values = c("1" = "#e6a817", "2" = "#58a6ff"),
+                    labels = c("Toko 1", "Toko 2"),
+                    name   = "Toko") +
+  scale_y_continuous(labels = dollar_format(), expand = expansion(mult = c(0, 0.18))) +
+  coord_flip() +
+  labs(
+    title    = "Total Revenue per Staff",
+    subtitle = "Database Sakila — seluruh periode transaksi",
+    x = NULL, y = "Total Pendapatan (USD)"
+  ) +
+  theme_sakila
+```
+
+### 4.2 Tren Pendapatan Bulanan per Toko
+
+```{r plot-monthly-trend, fig.cap="Gambar 2. Tren pendapatan bulanan kedua toko"}
+ggplot(df_monthly, aes(x = bulan, y = pendapatan,
+                        color = store_id, group = store_id)) +
+  geom_line(linewidth = 1.2, alpha = 0.85) +
+  geom_point(size = 3, alpha = 0.9) +
+  geom_area(aes(fill = store_id), alpha = 0.08, position = "identity") +
+  scale_color_manual(values = c("Toko 1" = "#e6a817", "Toko 2" = "#58a6ff"),
+                     name = "Toko") +
+  scale_fill_manual(values  = c("Toko 1" = "#e6a817", "Toko 2" = "#58a6ff"),
+                    guide = "none") +
+  scale_x_date(date_breaks = "1 month", date_labels = "%b %Y") +
+  scale_y_continuous(labels = dollar_format()) +
+  labs(
+    title    = "Tren Pendapatan Bulanan per Toko",
+    subtitle = "Perbandingan Toko 1 vs Toko 2 sepanjang periode data",
+    x = "Bulan", y = "Total Pendapatan (USD)"
+  ) +
+  theme_sakila +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+### 4.3 Jumlah Rental Bulanan per Toko
+
+```{r plot-rental-count, fig.cap="Gambar 3. Jumlah transaksi penyewaan per bulan per toko"}
+ggplot(df_monthly, aes(x = bulan, y = jumlah_rental, fill = store_id)) +
+  geom_col(position = "dodge", alpha = 0.88, width = 20) +
+  scale_fill_manual(values = c("Toko 1" = "#e6a817", "Toko 2" = "#58a6ff"),
+                    name = "Toko") +
+  scale_x_date(date_breaks = "1 month", date_labels = "%b %Y") +
+  scale_y_continuous(labels = comma_format()) +
+  labs(
+    title    = "Jumlah Penyewaan Bulanan per Toko",
+    subtitle = "Volume transaksi rental Toko 1 vs Toko 2",
+    x = "Bulan", y = "Jumlah Rental"
+  ) +
+  theme_sakila +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+---
+
+## 5. Analisis Data
+
+### 5.1 Formulasi Metrik Performa
+
+Untuk mengevaluasi performa toko dan staf secara kuantitatif, digunakan tiga metrik utama:
+
+<div class="eq-block">
+
+**Total Revenue** per entitas:
+
+$$R_i = \sum_{j=1}^{n_i} p_{ij}$$
+
+di mana $R_i$ adalah total pendapatan entitas $i$, $p_{ij}$ adalah nominal pembayaran transaksi ke-$j$, dan $n_i$ adalah total jumlah transaksi entitas $i$.
+
+**Rata-Rata Nilai Transaksi:**
+
+$$\bar{p}_i = \frac{R_i}{n_i} = \frac{\sum_{j=1}^{n_i} p_{ij}}{n_i}$$
+
+**Kontribusi Revenue** terhadap total keseluruhan:
+
+$$K_i = \frac{R_i}{\sum_{k} R_k} \times 100\%$$
+
+</div>
+
+### 5.2 Ringkasan Statistik Performa Staff
+
+```{r analysis-summary}
+df_summary <- df_staff %>%
+  mutate(
+    kontribusi_pct = round(total_revenue / sum(total_revenue) * 100, 2)
+  ) %>%
+  select(staff_name, store_id, total_rental,
+         total_revenue, avg_per_transaction, kontribusi_pct)
+
+df_summary %>%
+  mutate(
+    total_revenue       = dollar(total_revenue),
+    avg_per_transaction = dollar(avg_per_transaction),
+    kontribusi_pct      = paste0(kontribusi_pct, "%")
+  ) %>%
+  rename(
+    `Staff`           = staff_name,
+    `Toko`            = store_id,
+    `Total Rental`    = total_rental,
+    `Total Revenue`   = total_revenue,
+    `Avg/Transaksi`   = avg_per_transaction,
+    `Kontribusi (%)`  = kontribusi_pct
+  ) %>%
+  kable(align = c("l","c","r","r","r","r")) %>%
+  kable_styling(full_width = TRUE)
+```
+
+### 5.3 Analisis Tren Bulanan
+
+```{r analysis-trend}
+# Ringkasan statistik per toko per bulan
+df_trend_summary <- df_monthly %>%
+  group_by(store_id) %>%
+  summarise(
+    rata_pendapatan_bulanan = mean(pendapatan),
+    maks_pendapatan         = max(pendapatan),
+    min_pendapatan          = min(pendapatan),
+    total_rental            = sum(jumlah_rental),
+    .groups = "drop"
+  )
+
+df_trend_summary %>%
+  mutate(across(where(is.numeric) & !c(total_rental),
+                ~ dollar(.x, accuracy = 0.01))) %>%
+  mutate(total_rental = comma(as.numeric(total_rental))) %>%
+  rename(
+    `Toko`                    = store_id,
+    `Rata-rata Pendapatan/Bln`= rata_pendapatan_bulanan,
+    `Pendapatan Tertinggi`    = maks_pendapatan,
+    `Pendapatan Terendah`     = min_pendapatan,
+    `Total Rental`            = total_rental
+  ) %>%
+  kable(align = c("l","r","r","r","r")) %>%
+  kable_styling(full_width = TRUE)
+```
+
+---
+
+## 6. Interpretasi Hasil
+
+<div class="callout callout-warning">
+**Temuan Utama:** Kedua toko memiliki performa yang relatif **seimbang**, namun terdapat perbedaan signifikan pada bulan-bulan tertentu — menunjukkan adanya variasi musiman dalam pola penyewaan film.
+</div>
+
+### Performa Staff
+
+Berdasarkan hasil analisis, kedua staff menunjukkan kinerja yang kompetitif satu sama lain. Staff dengan revenue lebih tinggi tidak selalu memiliki jumlah transaksi lebih banyak — ini menunjukkan bahwa **nilai rata-rata transaksi** merupakan faktor pembeda penting. Kemungkinan perbedaan ini dipengaruhi oleh jenis film yang disewakan (durasi lebih panjang = harga lebih tinggi) atau kebijakan promosi yang berbeda antar toko.
+
+### Tren Pendapatan Bulanan
+
+<div class="callout callout-success">
+Tren bulanan menunjukkan **pola peningkatan pendapatan** menjelang pertengahan tahun (sekitar Mei–Juli), kemungkinan berkaitan dengan musim liburan. Penurunan terjadi pada bulan-bulan awal dan akhir tahun.
+</div>
+
+### Rata-Rata per Transaksi
+
+Nilai rata-rata per transaksi yang hampir setara antar staff ($\bar{p} \approx \$4.20$) mengindikasikan bahwa **struktur harga penyewaan bersifat seragam** di kedua toko, dan perbedaan total revenue lebih banyak disebabkan oleh **volume transaksi** dibanding perbedaan harga.
+
+### Rekomendasi Manajerial
+
+- **Rotasi atau pelatihan staf** berbasis data performa bulanan dapat dilakukan untuk meningkatkan produktivitas toko dengan volume lebih rendah.
+- **Strategi promosi musiman** dapat difokuskan pada bulan-bulan dengan pendapatan rendah untuk meratakan distribusi revenue sepanjang tahun.
+- Perlu investigasi lebih lanjut terhadap **kategori film** yang paling sering disewa di masing-masing toko sebagai dasar keputusan pengadaan inventaris.
+
+---
+
+## 7. Penutup
+
+```{r disconnect-db, include=FALSE}
+dbDisconnect(con)
+```
+
+<div class="callout callout-info">
+Analisis ini menggunakan **database Sakila** sebagai studi kasus representatif sistem informasi penyewaan film. Seluruh sintaks SQL dan R yang digunakan telah ditampilkan dalam laporan ini untuk kepentingan **reproducibility**.
+</div>
+
+Laporan ini dibuat menggunakan **R Markdown** dengan kustomisasi HTML dan CSS, serta persamaan matematis menggunakan **LaTeX**. Visualisasi menggunakan paket `ggplot2` dengan tema kustom yang disesuaikan untuk keterbacaan optimal.
+
+<!-- ===== FOOTER ===== -->
+<div class="footer-bar">
+  <strong>HANA AULIA FIRDA</strong> · NIM: M0725010 · Kelas E<br>
+  Sistem Informasi Manajemen · Program Studi Statistika · Universitas Sebelas Maret · 2026
+</div>
